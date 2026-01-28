@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import { User, Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,10 @@ interface Message {
   content: string;
 }
 
-export function ChatMessage({ message }: { message: Message }) {
+// Memoizing ChatMessage prevents redundant re-renders of the entire message history
+// when a new message or chunk is added during streaming. This significantly reduces
+// CPU usage and DOM operations, especially as the conversation history grows.
+export const ChatMessage = memo(function ChatMessage({ message }: { message: Message }) {
   const isUser = message.role === "user";
 
   return (
@@ -32,4 +35,4 @@ export function ChatMessage({ message }: { message: Message }) {
       </div>
     </div>
   );
-}
+});

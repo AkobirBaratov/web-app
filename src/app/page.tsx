@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatWindow } from "@/components/ChatWindow";
 import { ChatInput } from "@/components/ChatInput";
@@ -20,6 +20,13 @@ export default function Home() {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
+  // Memoize chat history transformation to avoid redundant .map() calls on every render
+  // and provide a stable reference for the Sidebar component.
+  const history = useMemo(
+    () => chats.map((c) => ({ id: c.id, title: c.title })),
+    [chats]
+  );
+
   return (
     <div className="flex h-screen w-full bg-white dark:bg-gray-900 transition-colors">
       {/* Mobile Sidebar Toggle */}
@@ -37,7 +44,7 @@ export default function Home() {
         }`}
       >
         <Sidebar
-          history={chats.map((c) => ({ id: c.id, title: c.title }))}
+          history={history}
           activeChatId={activeChatId || undefined}
           onNewChat={() => {
             createNewChat();
