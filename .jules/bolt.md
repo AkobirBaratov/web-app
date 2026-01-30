@@ -1,0 +1,3 @@
+## 2026-01-30 - [Memoization chain for streaming UI]
+**Learning:** In a chat application with streaming responses, memoizing only the leaf components (like `ChatMessage`) is insufficient if the parent passes fresh object references (like a mapped history array) on every render. To achieve O(1) re-renders during streaming, the entire chain from the state hook to the leaf component must be stabilized using `useCallback`, `useMemo`, and `React.memo`.
+**Action:** Always verify referential integrity of props when applying `React.memo` to components in high-frequency update paths like streaming UIs.
