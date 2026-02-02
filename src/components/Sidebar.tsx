@@ -16,7 +16,7 @@ interface SidebarProps {
   onSelectChat: (id: string) => void;
 }
 
-export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: SidebarProps) {
+export const Sidebar = React.memo(function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: SidebarProps) {
   return (
     <div className="flex h-full w-64 flex-col bg-gray-900 text-white">
       <div className="p-4">
@@ -59,4 +59,19 @@ export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: Side
       </div>
     </div>
   );
-}
+}, (prevProps, nextProps) => {
+  // Custom comparison to handle history array reference changes during streaming
+  if (prevProps.activeChatId !== nextProps.activeChatId) return false;
+  if (prevProps.onNewChat !== nextProps.onNewChat) return false;
+  if (prevProps.onSelectChat !== nextProps.onSelectChat) return false;
+
+  if (prevProps.history.length !== nextProps.history.length) return false;
+
+  // Check if any id or title has changed
+  for (let i = 0; i < prevProps.history.length; i++) {
+    if (prevProps.history[i].id !== nextProps.history[i].id) return false;
+    if (prevProps.history[i].title !== nextProps.history[i].title) return false;
+  }
+
+  return true;
+});
