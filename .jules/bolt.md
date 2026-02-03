@@ -1,0 +1,3 @@
+## 2025-05-15 - [Stabilizing Event Handlers in Hooks with useRef]
+**Learning:** In complex hooks like `useChat`, event handlers (e.g., `sendMessage`) often depend on state that changes frequently (like `chats` during streaming). Including these frequently changing states in the `useCallback` dependency array causes the handlers themselves to change reference frequently, breaking memoization of downstream components. Using a `useRef` to track the latest state allows the `useCallback` to have a stable reference while still accessing the most up-to-date data.
+**Action:** Use the `useRef` + `useEffect` pattern to keep a stable reference of frequently changing state when it's needed inside `useCallback` event handlers.

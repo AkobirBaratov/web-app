@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -15,6 +15,13 @@ interface Chat {
 
 export function useChat() {
   const [chats, setChats] = useState<Chat[]>([]);
+  const chatsRef = useRef<Chat[]>([]);
+
+  // Keep ref in sync with state
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -43,21 +50,20 @@ export function useChat() {
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats((prev) => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
     let currentChatId = activeChatId;
-    let currentChats = [...chats];
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -66,25 +72,27 @@ export function useChat() {
         messages: [],
       };
       currentChatId = newChat.id;
-      currentChats = [newChat, ...currentChats];
-      setChats(currentChats);
+      setChats((prev) => [newChat, ...prev]);
       setActiveChatId(currentChatId);
     }
 
     const userMessage: Message = { role: "user", content };
+    const currentChat = chatsRef.current.find(c => c.id === currentChatId);
+    const messagesToSubmit = [...(currentChat?.messages || []), userMessage];
 
     // Update local state with user message
-    const updatedChats = currentChats.map((chat) => {
-      if (chat.id === currentChatId) {
-        return {
-          ...chat,
-          title: chat.messages.length === 0 ? content.slice(0, 30) : chat.title,
-          messages: [...chat.messages, userMessage],
-        };
-      }
-      return chat;
-    });
-    setChats(updatedChats);
+    setChats((prev) =>
+      prev.map((chat) => {
+        if (chat.id === currentChatId) {
+          return {
+            ...chat,
+            title: chat.messages.length === 0 ? content.slice(0, 30) : chat.title,
+            messages: [...chat.messages, userMessage],
+          };
+        }
+        return chat;
+      })
+    );
     setIsLoading(true);
 
     try {
@@ -92,7 +100,7 @@ export function useChat() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: updatedChats.find(c => c.id === currentChatId)?.messages || []
+          messages: messagesToSubmit
         }),
       });
 
@@ -139,7 +147,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeChatId]);
 
   return {
     chats,
