@@ -1,0 +1,3 @@
+## 2025-05-22 - [Optimizing Streaming Chat Interface]
+**Learning:** In a streaming chat application, the most critical performance bottlenecks are frequent I/O operations (like `localStorage` writes) and cascading re-renders. `JSON.stringify` on a large state object on every chunk is extremely expensive (O(N) blocking). Additionally, React.memo is ineffective if props (especially callbacks) are recreated on every render.
+**Action:** Always debounce state persistence during high-frequency updates. Stabilize all callbacks passed to memoized components using `useCallback` and the `useRef` pattern to avoid dependency-induced recreations. Use custom comparison functions for components that receive frequently recreated but content-identical props.
