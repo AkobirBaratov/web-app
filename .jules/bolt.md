@@ -1,0 +1,3 @@
+## 2025-05-15 - [Ineffective Memoization with Derived Props]
+**Learning:** Using `React.memo` with props derived from a frequently updating state (like `chats.map(...)` in a chat app) is ineffective if the derived prop is a new array or object on every render. Even with `useMemo`, if the source state updates (e.g., during message streaming), the `useMemo` will recalculate, and the child component will re-render despite being memoized.
+**Action:** Implement a custom comparison function for `React.memo` that performs a deep comparison of the relevant properties (e.g., IDs and titles) to truly skip re-renders when the content of interest hasn't changed.

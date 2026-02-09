@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,6 +18,12 @@ export function useChat() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Use a ref to keep track of chats for stable callback references
+  const chatsRef = useRef(chats);
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
   // Load chats from localStorage
   useEffect(() => {
     const saved = localStorage.getItem("chat-history");
@@ -34,30 +40,33 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage with debounce to avoid expensive I/O during streaming
   useEffect(() => {
-    if (chats.length > 0) {
-      localStorage.setItem("chat-history", JSON.stringify(chats));
-    }
+    const timer = setTimeout(() => {
+      if (chats.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chats));
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
   }, [chats]);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
     let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChats = [...chatsRef.current];
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -139,7 +148,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeChatId]);
 
   return {
     chats,
