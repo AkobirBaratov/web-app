@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,6 +18,12 @@ export function useChat() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Use ref to keep track of latest chats for stable callbacks
+  const chatsRef = useRef<Chat[]>(chats);
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
   // Load chats from localStorage
   useEffect(() => {
     const saved = localStorage.getItem("chat-history");
@@ -34,30 +40,35 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage with debounce to avoid blocking the main thread during streaming
   useEffect(() => {
-    if (chats.length > 0) {
-      localStorage.setItem("chat-history", JSON.stringify(chats));
-    }
+    const timeoutId = setTimeout(() => {
+      if (chats.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chats));
+      }
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
   }, [chats]);
 
-  const activeChat = chats.find((c) => c.id === activeChatId) || null;
+  const activeChat = useMemo(() =>
+    chats.find((c) => c.id === activeChatId) || null,
+  [chats, activeChatId]);
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
     let currentChatId = activeChatId;
-    let currentChats = [...chats];
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -66,15 +77,14 @@ export function useChat() {
         messages: [],
       };
       currentChatId = newChat.id;
-      currentChats = [newChat, ...currentChats];
-      setChats(currentChats);
+      setChats(prev => [newChat, ...prev]);
       setActiveChatId(currentChatId);
     }
 
     const userMessage: Message = { role: "user", content };
 
     // Update local state with user message
-    const updatedChats = currentChats.map((chat) => {
+    setChats(prev => prev.map((chat) => {
       if (chat.id === currentChatId) {
         return {
           ...chat,
@@ -83,16 +93,19 @@ export function useChat() {
         };
       }
       return chat;
-    });
-    setChats(updatedChats);
+    }));
     setIsLoading(true);
 
     try {
+      // Use the latest chats from the state for the API call
+      // We can find the messages after the state update
+      const currentMessages = [...(chatsRef.current.find(c => c.id === currentChatId)?.messages || []), userMessage];
+
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: updatedChats.find(c => c.id === currentChatId)?.messages || []
+          messages: currentMessages
         }),
       });
 
@@ -139,7 +152,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeChatId]);
 
   return {
     chats,
