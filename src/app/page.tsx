@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatWindow } from "@/components/ChatWindow";
 import { ChatInput } from "@/components/ChatInput";
@@ -37,7 +37,11 @@ export default function Home() {
         }`}
       >
         <Sidebar
-          history={chats.map((c) => ({ id: c.id, title: c.title }))}
+          history={useMemo(
+            () => chats.map((c) => ({ id: c.id, title: c.title })),
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+            [chats.length > 0 ? chats.map((c) => c.id + c.title).join(",") : ""]
+          )}
           activeChatId={activeChatId || undefined}
           onNewChat={() => {
             createNewChat();
