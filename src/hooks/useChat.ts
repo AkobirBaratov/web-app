@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -17,6 +17,12 @@ export function useChat() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const chatsRef = useRef<Chat[]>(chats);
+
+  // Update ref whenever chats changes
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
 
   // Load chats from localStorage
   useEffect(() => {
@@ -34,12 +40,31 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage with debouncing
   useEffect(() => {
-    if (chats.length > 0) {
-      localStorage.setItem("chat-history", JSON.stringify(chats));
-    }
+    const handler = setTimeout(() => {
+      if (chats.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chats));
+      }
+    }, 1000);
+
+    return () => clearTimeout(handler);
   }, [chats]);
+
+  // Ensure chats are saved before the tab is closed or component unmounts
+  useEffect(() => {
+    const handleSave = () => {
+      if (chatsRef.current.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chatsRef.current));
+      }
+    };
+
+    window.addEventListener("beforeunload", handleSave);
+    return () => {
+      window.removeEventListener("beforeunload", handleSave);
+      handleSave(); // Final save on unmount (e.g., SPA navigation)
+    };
+  }, []);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
