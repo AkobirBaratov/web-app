@@ -1,0 +1,3 @@
+## 2026-02-16 - React Compiler Dependency Matching
+**Learning:** In React 19 and Next.js 15+, the React Compiler (Turbopack/React Compiler) may skip component optimization if manual memoization (useMemo/useCallback) uses a dependency array that deviates from inferred dependencies (e.g., using a primitive string key instead of the full object to maintain stability during high-frequency updates).
+**Action:** When intentionally using primitive dependency keys to stabilize references (e.g., during message streaming), use `// eslint-disable-next-line react-hooks/exhaustive-deps` to preserve the optimization while ensuring it remains correct.
