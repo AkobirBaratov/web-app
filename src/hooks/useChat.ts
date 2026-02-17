@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,6 +18,12 @@ export function useChat() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Use a ref to track chats for debounced saving without triggering re-renders or being stale
+  const chatsRef = useRef<Chat[]>([]);
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
   // Load chats from localStorage
   useEffect(() => {
     const saved = localStorage.getItem("chat-history");
@@ -25,6 +31,7 @@ export function useChat() {
       try {
         const parsed = JSON.parse(saved);
         setChats(parsed);
+        chatsRef.current = parsed;
         if (parsed.length > 0) {
           setActiveChatId(parsed[0].id);
         }
@@ -34,11 +41,24 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage with debounce
   useEffect(() => {
-    if (chats.length > 0) {
+    if (chats.length === 0) return;
+
+    const timeoutId = setTimeout(() => {
       localStorage.setItem("chat-history", JSON.stringify(chats));
-    }
+    }, 1000);
+
+    // Ensure data is saved when user leaves or component unmounts
+    const handleBeforeUnload = () => {
+      localStorage.setItem("chat-history", JSON.stringify(chatsRef.current));
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
   }, [chats]);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;

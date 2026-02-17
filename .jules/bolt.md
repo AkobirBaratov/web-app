@@ -1,0 +1,3 @@
+## 2025-05-15 - Optimizing Chat Streaming Performance
+**Learning:** During AI streaming, state updates happen on every chunk. Synchronous I/O like localStorage.setItem and deep component re-renders (Sidebar, previous messages) become significant bottlenecks. The React Compiler in React 19/Next 16 is strict about useMemo dependencies, but we can bypass unnecessary re-renders in children using React.memo with custom comparison functions.
+**Action:** Always debounce localStorage saves during streaming. Use React.memo with custom comparison for list components (like Sidebar) to avoid re-renders when only unrelated parts of the state change.
