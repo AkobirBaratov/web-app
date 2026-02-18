@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -17,8 +17,14 @@ export function useChat() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const chatsRef = useRef<Chat[]>([]);
 
-  // Load chats from localStorage
+  // Keep chatsRef in sync for handlers to use without re-binding
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  // Load chats from localStorage on mount
   useEffect(() => {
     const saved = localStorage.getItem("chat-history");
     if (saved) {
@@ -34,30 +40,49 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Debounced save chats to localStorage to reduce synchronous I/O during streaming
   useEffect(() => {
-    if (chats.length > 0) {
-      localStorage.setItem("chat-history", JSON.stringify(chats));
-    }
+    const timer = setTimeout(() => {
+      if (chatsRef.current.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chatsRef.current));
+      }
+    }, 1000);
+
+    return () => clearTimeout(timer);
   }, [chats]);
+
+  // Ensure chats are saved when the user leaves or component unmounts
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (chatsRef.current.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chatsRef.current));
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      handleBeforeUnload();
+    };
+  }, []);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
     let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChats = [...chatsRef.current];
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -139,7 +164,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeChatId]);
 
   return {
     chats,
