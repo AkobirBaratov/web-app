@@ -16,8 +16,14 @@ interface SidebarProps {
   onSelectChat: (id: string) => void;
 }
 
-export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: SidebarProps) {
-  return (
+export const Sidebar = React.memo(
+  function Sidebar({
+    history,
+    activeChatId,
+    onNewChat,
+    onSelectChat,
+  }: SidebarProps) {
+    return (
     <div className="flex h-full w-64 flex-col bg-gray-900 text-white">
       <div className="p-4">
         <button
@@ -58,5 +64,22 @@ export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: Side
         </button>
       </div>
     </div>
-  );
-}
+    );
+  },
+  (prevProps, nextProps) => {
+    // Only re-render if essential props change to avoid re-renders during message streaming
+    return (
+      prevProps.activeChatId === nextProps.activeChatId &&
+      prevProps.onNewChat === nextProps.onNewChat &&
+      prevProps.onSelectChat === nextProps.onSelectChat &&
+      prevProps.history.length === nextProps.history.length &&
+      prevProps.history.every(
+        (chat, i) =>
+          chat.id === nextProps.history[i].id &&
+          chat.title === nextProps.history[i].title
+      )
+    );
+  }
+);
+
+Sidebar.displayName = "Sidebar";
