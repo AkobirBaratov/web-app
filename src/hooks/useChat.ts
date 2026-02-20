@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 
 interface Message {
+  id: string;
   role: "user" | "assistant";
   content: string;
 }
@@ -17,6 +18,12 @@ export function useChat() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const chatsRef = useRef<Chat[]>(chats);
+
+  // Keep ref in sync with state
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
 
   // Load chats from localStorage
   useEffect(() => {
@@ -34,30 +41,50 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage (debounced)
   useEffect(() => {
-    if (chats.length > 0) {
+    if (chats.length === 0) return;
+
+    const timeoutId = setTimeout(() => {
       localStorage.setItem("chat-history", JSON.stringify(chats));
-    }
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
   }, [chats]);
+
+  // Final save on unmount or page exit
+  useEffect(() => {
+    const saveToLocalStorage = () => {
+      if (chatsRef.current.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chatsRef.current));
+      }
+    };
+
+    window.addEventListener("beforeunload", saveToLocalStorage);
+
+    return () => {
+      window.removeEventListener("beforeunload", saveToLocalStorage);
+      saveToLocalStorage();
+    };
+  }, []);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
     let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChats = [...chatsRef.current];
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -71,7 +98,11 @@ export function useChat() {
       setActiveChatId(currentChatId);
     }
 
-    const userMessage: Message = { role: "user", content };
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: "user",
+      content,
+    };
 
     // Update local state with user message
     const updatedChats = currentChats.map((chat) => {
@@ -101,7 +132,11 @@ export function useChat() {
       const reader = response.body?.getReader();
       if (!reader) throw new Error("No reader");
 
-      const assistantMessage: Message = { role: "assistant", content: "" };
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: "",
+      };
 
       // Add empty assistant message
       setChats(prev => prev.map(chat => {
@@ -139,7 +174,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeChatId]);
 
   return {
     chats,
