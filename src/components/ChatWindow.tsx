@@ -4,6 +4,7 @@ import React, { useRef, useEffect } from "react";
 import { ChatMessage } from "./ChatMessage";
 
 interface Message {
+  id: string;
   role: "user" | "assistant";
   content: string;
 }
@@ -29,8 +30,8 @@ export function ChatWindow({ messages }: ChatWindowProps) {
         </div>
       ) : (
         <div className="flex flex-col">
-          {messages.map((msg, i) => (
-            <ChatMessage key={i} message={msg} />
+          {messages.map((msg) => (
+            <ChatMessage key={msg.id} message={msg} />
           ))}
           <div ref={bottomRef} className="h-32" />
         </div>
