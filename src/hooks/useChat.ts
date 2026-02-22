@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -34,12 +34,37 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Keep a ref to the latest chats for beforeunload saving
+  const chatsRef = useRef(chats);
   useEffect(() => {
-    if (chats.length > 0) {
-      localStorage.setItem("chat-history", JSON.stringify(chats));
-    }
+    chatsRef.current = chats;
   }, [chats]);
+
+  // Save chats to localStorage with debounce to avoid excessive I/O during streaming
+  useEffect(() => {
+    if (chats.length === 0) return;
+
+    const timeoutId = setTimeout(() => {
+      localStorage.setItem("chat-history", JSON.stringify(chats));
+    }, 1000); // 1s debounce
+
+    return () => clearTimeout(timeoutId);
+  }, [chats]);
+
+  // Ensure data is saved on tab close or navigation
+  useEffect(() => {
+    const handleSave = () => {
+      if (chatsRef.current.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chatsRef.current));
+      }
+    };
+
+    window.addEventListener("beforeunload", handleSave);
+    return () => {
+      window.removeEventListener("beforeunload", handleSave);
+      handleSave(); // Final save on unmount
+    };
+  }, []);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
