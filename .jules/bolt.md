@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimizing AI Streaming Performance
+**Learning:** Frequent state updates during AI message streaming (token-by-token) cause significant performance bottlenecks if paired with synchronous I/O or redundant component re-renders. Synchronous `localStorage.setItem` calls on every token can block the main thread and lead to UI jank. `React.memo` for message components in a chat list reduces render complexity from O(N*M) to O(M) where N is history length and M is number of tokens.
+**Action:** Always debounce persistence logic (like `localStorage` or API syncing) during high-frequency updates. Use `React.memo` for list items that are part of a streaming UI to ensure only the actively updating item re-renders.
