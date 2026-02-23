@@ -6,11 +6,12 @@ import { User, Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Message {
+  id: string;
   role: "user" | "assistant";
   content: string;
 }
 
-export function ChatMessage({ message }: { message: Message }) {
+export const ChatMessage = React.memo(({ message }: { message: Message }) => {
   const isUser = message.role === "user";
 
   return (
@@ -32,4 +33,6 @@ export function ChatMessage({ message }: { message: Message }) {
       </div>
     </div>
   );
-}
+});
+
+ChatMessage.displayName = "ChatMessage";
