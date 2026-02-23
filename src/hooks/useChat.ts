@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 
 interface Message {
+  id: string;
   role: "user" | "assistant";
   content: string;
 }
@@ -18,13 +19,33 @@ export function useChat() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  const chatsRef = useRef<Chat[]>([]);
+  const activeChatIdRef = useRef<string | null>(null);
+
+  // Update refs when state changes
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  useEffect(() => {
+    activeChatIdRef.current = activeChatId;
+  }, [activeChatId]);
+
   // Load chats from localStorage
   useEffect(() => {
     const saved = localStorage.getItem("chat-history");
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        setChats(parsed);
+        // Ensure all messages have IDs
+        const migrate = (chats: Chat[]) => chats.map(chat => ({
+          ...chat,
+          messages: chat.messages.map((m, i) => ({
+            ...m,
+            id: m.id || `${chat.id}-${i}`
+          }))
+        }));
+        setChats(migrate(parsed));
         if (parsed.length > 0) {
           setActiveChatId(parsed[0].id);
         }
@@ -34,30 +55,49 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage (debounced)
   useEffect(() => {
-    if (chats.length > 0) {
+    if (chats.length === 0) return;
+
+    const timeoutId = setTimeout(() => {
       localStorage.setItem("chat-history", JSON.stringify(chats));
-    }
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
   }, [chats]);
+
+  // Ensure data is saved on unmount or page leave
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (chatsRef.current.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chatsRef.current));
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      handleBeforeUnload();
+    };
+  }, []);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
-    let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChatId = activeChatIdRef.current;
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -66,15 +106,18 @@ export function useChat() {
         messages: [],
       };
       currentChatId = newChat.id;
-      currentChats = [newChat, ...currentChats];
-      setChats(currentChats);
+      setChats(prev => [newChat, ...prev]);
       setActiveChatId(currentChatId);
     }
 
-    const userMessage: Message = { role: "user", content };
+    const userMessage: Message = {
+      id: Date.now().toString() + "-user",
+      role: "user",
+      content
+    };
 
     // Update local state with user message
-    const updatedChats = currentChats.map((chat) => {
+    setChats(prev => prev.map((chat) => {
       if (chat.id === currentChatId) {
         return {
           ...chat,
@@ -83,17 +126,17 @@ export function useChat() {
         };
       }
       return chat;
-    });
-    setChats(updatedChats);
+    }));
     setIsLoading(true);
 
     try {
+      const chatToFetch = chatsRef.current.find(c => c.id === currentChatId);
+      const messages = chatToFetch ? [...chatToFetch.messages, userMessage] : [userMessage];
+
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: updatedChats.find(c => c.id === currentChatId)?.messages || []
-        }),
+        body: JSON.stringify({ messages }),
       });
 
       if (!response.ok) throw new Error("Failed to send message");
@@ -101,7 +144,11 @@ export function useChat() {
       const reader = response.body?.getReader();
       if (!reader) throw new Error("No reader");
 
-      const assistantMessage: Message = { role: "assistant", content: "" };
+      const assistantMessage: Message = {
+        id: Date.now().toString() + "-assistant",
+        role: "assistant",
+        content: ""
+      };
 
       // Add empty assistant message
       setChats(prev => prev.map(chat => {
@@ -139,7 +186,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   return {
     chats,
