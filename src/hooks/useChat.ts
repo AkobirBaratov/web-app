@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -34,12 +34,38 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  const chatsRef = useRef<Chat[]>(chats);
+
+  // Keep ref in sync with state
   useEffect(() => {
-    if (chats.length > 0) {
-      localStorage.setItem("chat-history", JSON.stringify(chats));
-    }
+    chatsRef.current = chats;
   }, [chats]);
+
+  // Save chats to localStorage with debounce
+  useEffect(() => {
+    if (chats.length === 0) return;
+
+    const timer = setTimeout(() => {
+      localStorage.setItem("chat-history", JSON.stringify(chats));
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [chats]);
+
+  // Ensure persistence on page leave or unmount
+  useEffect(() => {
+    const handleSave = () => {
+      if (chatsRef.current.length > 0) {
+        localStorage.setItem("chat-history", JSON.stringify(chatsRef.current));
+      }
+    };
+
+    window.addEventListener("beforeunload", handleSave);
+    return () => {
+      window.removeEventListener("beforeunload", handleSave);
+      handleSave();
+    };
+  }, []);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
