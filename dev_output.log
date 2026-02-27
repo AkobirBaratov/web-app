@@ -4,21 +4,37 @@ $ next dev
 - Network:       http://192.168.0.2:3000
 
 ✓ Starting...
-✓ Ready in 1053ms
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+✓ Ready in 1298ms
 ○ Compiling / ...
- GET / 200 in 6.1s (compile: 5.6s, render: 424ms)
- GET / 200 in 84ms (compile: 7ms, render: 78ms)
-SyntaxError: Unexpected end of JSON input
-    at JSON.parse (<anonymous>)
-    at POST (src/app/api/chat/route.ts:5:36)
-  3 | export async function POST(req: Request) {
-  4 |   try {
-> 5 |     const { messages } = await req.json();
-    |                                    ^
-  6 |
-  7 |     // In a real app, you would call OpenAI/Claude/Ollama here.
-  8 |     // We'll simulate a streaming response for now.
- GET / 200 in 73ms (compile: 5ms, render: 68ms)
- POST /api/chat 200 in 1523ms (compile: 4ms, render: 1520ms)
- GET / 200 in 393ms (compile: 130ms, render: 263ms)
- POST /api/chat 200 in 1522ms (compile: 3ms, render: 1518ms)
+RENDER Sidebar
+ GET / 200 in 5.9s (compile: 5.5s, render: 409ms)
+ POST /api/chat 200 in 2.1s (compile: 581ms, render: 1525ms)
+RENDER Sidebar
+ GET / 200 in 516ms (compile: 190ms, render: 327ms)
+ POST /api/chat 200 in 1524ms (compile: 5ms, render: 1519ms)
+ GET / 200 in 199ms (compile: 78ms, render: 121ms)
+ POST /api/chat 200 in 1528ms (compile: 4ms, render: 1524ms)
+⨯ ReferenceError: useMemo is not defined
+    at useChat (src/hooks/useChat.ts:177:26)
+    at Home (src/app/page.tsx:20:14)
+  175 |   }, [activeChatId]);
+  176 |
+> 177 |   const sidebarHistory = useMemo(() => {
+      |                          ^
+  178 |     return chats.map((c) => ({ id: c.id, title: c.title }));
+  179 |     // eslint-disable-next-line react-hooks/exhaustive-deps
+  180 |   }, [sidebarVersion, chats.length]); {
+  digest: '4164014511'
+}
+ GET / 500 in 540ms (compile: 181ms, render: 359ms)
+ GET / 200 in 189ms (compile: 65ms, render: 124ms)
+ POST /api/chat 200 in 1825ms (compile: 6ms, render: 1820ms)
+ GET / 200 in 78ms (compile: 5ms, render: 73ms)
+ POST /api/chat 200 in 1822ms (compile: 4ms, render: 1818ms)
+ GET / 200 in 57ms (compile: 3ms, render: 53ms)
+ POST /api/chat 200 in 2.2s (compile: 2ms, render: 2.2s)

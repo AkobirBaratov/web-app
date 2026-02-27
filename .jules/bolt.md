@@ -1,0 +1,3 @@
+## 2025-05-14 - Selective Sidebar Invalidation
+**Learning:** In chat applications with streaming, common state (like the list of chats) often triggers re-renders of the entire sidebar on every token because a new message is added to the active chat in the same array. Using a complex dependency like `chats.map(c => c.title).join("|")` in `useMemo` is better than nothing but still runs O(N) work on every token.
+**Action:** Use a explicit `sidebarVersion` counter state that only increments when a new chat is created or a chat title changes. This allows `useMemo` to skip even the comparison logic during the high-frequency streaming phase.
