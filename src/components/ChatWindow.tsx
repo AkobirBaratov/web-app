@@ -12,7 +12,7 @@ interface ChatWindowProps {
   messages: Message[];
 }
 
-export function ChatWindow({ messages }: ChatWindowProps) {
+export const ChatWindow = React.memo(function ChatWindow({ messages }: ChatWindowProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,4 +37,23 @@ export function ChatWindow({ messages }: ChatWindowProps) {
       )}
     </div>
   );
-}
+}, (prev, next) => {
+  // Custom comparison to prevent ChatWindow re-rendering all messages
+  // if only the LAST message's content is changing (typical streaming)
+  if (prev.messages.length !== next.messages.length) return false;
+
+  // Check all messages EXCEPT the last one for equality
+  for (let i = 0; i < prev.messages.length - 1; i++) {
+    if (prev.messages[i] !== next.messages[i]) return false;
+  }
+
+  // If we reach here, either all messages are identical OR ONLY the last one changed
+  // We still want to re-render the ChatWindow to update the last ChatMessage,
+  // but React.memo on ChatMessage will handle the individual message optimization.
+  // Wait, if we return true here, ChatWindow won't re-render,
+  // and the last ChatMessage won't get its updated props.
+  // So we only return true if the LAST message is also identical.
+
+  return prev.messages[prev.messages.length - 1] === next.messages[next.messages.length - 1];
+});
+ChatWindow.displayName = 'ChatWindow';

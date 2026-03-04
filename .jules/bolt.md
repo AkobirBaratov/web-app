@@ -1,0 +1,4 @@
+## 2026-03-04 - [AI Streaming Performance Optimization]
+**Learning:** During AI response streaming, the high-frequency state updates to the 'chats' array in 'useChat' trigger a full re-render of the 'Home' component. Because 'sidebarHistory' was being mapped inline in 'page.tsx', it created a new array reference on every render, causing 'Sidebar' to re-render even if wrapped in 'React.memo'. Standard 'React.memo' on 'ChatWindow' also fails for the same reason (messages array reference changes).
+
+**Action:** Use 'useMemo' for mapping state-derived props like 'sidebarHistory', and implement custom comparison functions in 'React.memo' for components that receive arrays that change frequently (like 'messages' in 'ChatWindow') to prevent redundant re-renders of the entire list. Ensure 'useChat' exports stable function references using 'useCallback' and the 'latest ref' pattern to prevent downstream re-renders of input components.
