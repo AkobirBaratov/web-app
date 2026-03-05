@@ -1,0 +1,3 @@
+## 2025-05-14 - [React.memo Shallow Comparison vs Array References]
+**Learning:** `useMemo` on an array like `chats.map(...)` in a parent component still returns a new reference on every render if the dependency (`chats`) changes (e.g., during AI streaming). Default `React.memo` on the child component fails because it performs a shallow comparison of props, and a new array reference is always seen as "changed".
+**Action:** Use a custom comparison function in `React.memo` to deeply compare critical array items (IDs/titles) when the array reference itself is expected to change frequently but its relevant data is stable.
