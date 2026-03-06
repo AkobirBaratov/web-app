@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatWindow } from "@/components/ChatWindow";
 import { ChatInput } from "@/components/ChatInput";
@@ -37,16 +37,16 @@ export default function Home() {
         }`}
       >
         <Sidebar
-          history={chats.map((c) => ({ id: c.id, title: c.title }))}
+          history={useMemo(() => chats.map((c) => ({ id: c.id, title: c.title })), [chats])}
           activeChatId={activeChatId || undefined}
-          onNewChat={() => {
+          onNewChat={useCallback(() => {
             createNewChat();
             setIsSidebarOpen(false);
-          }}
-          onSelectChat={(id) => {
+          }, [createNewChat, setIsSidebarOpen])}
+          onSelectChat={useCallback((id: string) => {
             setActiveChatId(id);
             setIsSidebarOpen(false);
-          }}
+          }, [setActiveChatId, setIsSidebarOpen])}
         />
       </div>
 
