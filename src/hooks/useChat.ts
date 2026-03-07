@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -15,8 +15,23 @@ interface Chat {
 
 export function useChat() {
   const [chats, setChats] = useState<Chat[]>([]);
-  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const chatsRef = useRef<Chat[]>([]);
+  const [activeChatId, setActiveChatIdState] = useState<string | null>(null);
+  const activeChatIdRef = useRef<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Sync refs with state
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  useEffect(() => {
+    activeChatIdRef.current = activeChatId;
+  }, [activeChatId]);
+
+  const setActiveChatId = useCallback((id: string | null) => {
+    setActiveChatIdState(id);
+  }, []);
 
   // Load chats from localStorage
   useEffect(() => {
@@ -32,7 +47,7 @@ export function useChat() {
         console.error("Failed to parse chat history", e);
       }
     }
-  }, []);
+  }, [setActiveChatId]);
 
   // Save chats to localStorage
   useEffect(() => {
@@ -41,23 +56,25 @@ export function useChat() {
     }
   }, [chats]);
 
-  const activeChat = chats.find((c) => c.id === activeChatId) || null;
+  const activeChat = useMemo(() => chats.find((c) => c.id === activeChatId) || null, [chats, activeChatId]);
 
-  const createNewChat = () => {
+  const sidebarHistory = useMemo(() => chats.map((c) => ({ id: c.id, title: c.title })), [chats]);
+
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, [setActiveChatId]);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
-    let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChatId = activeChatIdRef.current;
+    let currentChats = chatsRef.current;
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -139,12 +156,13 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [setActiveChatId]);
 
   return {
     chats,
     activeChat,
     activeChatId,
+    sidebarHistory,
     isLoading,
     createNewChat,
     sendMessage,
