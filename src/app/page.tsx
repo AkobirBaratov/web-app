@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatWindow } from "@/components/ChatWindow";
 import { ChatInput } from "@/components/ChatInput";
@@ -9,7 +9,7 @@ import { Menu, X } from "lucide-react";
 
 export default function Home() {
   const {
-    chats,
+    sidebarHistory,
     activeChat,
     activeChatId,
     isLoading,
@@ -19,6 +19,19 @@ export default function Home() {
   } = useChat();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const handleNewChat = useCallback(() => {
+    createNewChat();
+    setIsSidebarOpen(false);
+  }, [createNewChat]);
+
+  const handleSelectChat = useCallback(
+    (id: string) => {
+      setActiveChatId(id);
+      setIsSidebarOpen(false);
+    },
+    [setActiveChatId]
+  );
 
   return (
     <div className="flex h-screen w-full bg-white dark:bg-gray-900 transition-colors">
@@ -37,16 +50,10 @@ export default function Home() {
         }`}
       >
         <Sidebar
-          history={chats.map((c) => ({ id: c.id, title: c.title }))}
+          history={sidebarHistory}
           activeChatId={activeChatId || undefined}
-          onNewChat={() => {
-            createNewChat();
-            setIsSidebarOpen(false);
-          }}
-          onSelectChat={(id) => {
-            setActiveChatId(id);
-            setIsSidebarOpen(false);
-          }}
+          onNewChat={handleNewChat}
+          onSelectChat={handleSelectChat}
         />
       </div>
 
