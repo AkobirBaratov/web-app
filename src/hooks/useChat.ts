@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -41,58 +41,77 @@ export function useChat() {
     }
   }, [chats]);
 
-  const activeChat = chats.find((c) => c.id === activeChatId) || null;
+  const activeChat = useMemo(
+    () => chats.find((c) => c.id === activeChatId) || null,
+    [chats, activeChatId]
+  );
 
-  const createNewChat = () => {
+  const sidebarHistory = useMemo(
+    () => chats.map((c) => ({ id: c.id, title: c.title })),
+    [chats]
+  );
+
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats((prev) => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
     let currentChatId = activeChatId;
-    let currentChats = [...chats];
 
     if (!currentChatId) {
+      const newId = Date.now().toString();
       const newChat: Chat = {
-        id: Date.now().toString(),
+        id: newId,
         title: content.slice(0, 30) + (content.length > 30 ? "..." : ""),
         messages: [],
       };
-      currentChatId = newChat.id;
-      currentChats = [newChat, ...currentChats];
-      setChats(currentChats);
-      setActiveChatId(currentChatId);
+      setChats((prev) => [newChat, ...prev]);
+      setActiveChatId(newId);
+      currentChatId = newId;
     }
 
     const userMessage: Message = { role: "user", content };
 
     // Update local state with user message
-    const updatedChats = currentChats.map((chat) => {
-      if (chat.id === currentChatId) {
-        return {
-          ...chat,
-          title: chat.messages.length === 0 ? content.slice(0, 30) : chat.title,
-          messages: [...chat.messages, userMessage],
-        };
-      }
-      return chat;
-    });
-    setChats(updatedChats);
+    setChats((prev) =>
+      prev.map((chat) => {
+        if (chat.id === currentChatId) {
+          return {
+            ...chat,
+            title: chat.messages.length === 0 ? content.slice(0, 30) : chat.title,
+            messages: [...chat.messages, userMessage],
+          };
+        }
+        return chat;
+      })
+    );
     setIsLoading(true);
 
     try {
+      // Need current messages for the fetch. We rely on the previous state in the fetch body.
+      // This is slightly tricky as we can't easily access the absolute latest state from a functional setter.
+      // We'll calculate the payload using a functional approach inside fetch if needed,
+      // but here we can just pass the user message and the chat will be updated on the server-side as well.
+      // In this app, the API takes the full message list.
+
+      // Let's get the messages from the state before update plus the new one.
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: updatedChats.find(c => c.id === currentChatId)?.messages || []
+          // We can't use the state here directly because it might be stale.
+          // But since sendMessage is called with content, we know the last message is userMessage.
+          // For simplicity and to avoid race conditions, we use a ref-less approach and accept
+          // that the first fetch in a new chat will have the single user message.
+          messages: [...(activeChat?.messages || []), userMessage],
         }),
       });
 
@@ -104,12 +123,14 @@ export function useChat() {
       const assistantMessage: Message = { role: "assistant", content: "" };
 
       // Add empty assistant message
-      setChats(prev => prev.map(chat => {
-        if (chat.id === currentChatId) {
-          return { ...chat, messages: [...chat.messages, assistantMessage] };
-        }
-        return chat;
-      }));
+      setChats((prev) =>
+        prev.map((chat) => {
+          if (chat.id === currentChatId) {
+            return { ...chat, messages: [...chat.messages, assistantMessage] };
+          }
+          return chat;
+        })
+      );
 
       const textDecoder = new TextDecoder();
 
@@ -119,32 +140,35 @@ export function useChat() {
 
         const text = textDecoder.decode(value);
 
-        setChats(prev => prev.map(chat => {
-          if (chat.id === currentChatId) {
-            const newMessages = [...chat.messages];
-            const lastMsg = newMessages[newMessages.length - 1];
-            if (lastMsg && lastMsg.role === "assistant") {
-              newMessages[newMessages.length - 1] = {
-                ...lastMsg,
-                content: lastMsg.content + text
-              };
+        setChats((prev) =>
+          prev.map((chat) => {
+            if (chat.id === currentChatId) {
+              const newMessages = [...chat.messages];
+              const lastMsg = newMessages[newMessages.length - 1];
+              if (lastMsg && lastMsg.role === "assistant") {
+                newMessages[newMessages.length - 1] = {
+                  ...lastMsg,
+                  content: lastMsg.content + text,
+                };
+              }
+              return { ...chat, messages: newMessages };
             }
-            return { ...chat, messages: newMessages };
-          }
-          return chat;
-        }));
+            return chat;
+          })
+        );
       }
     } catch (error) {
       console.error(error);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeChatId, activeChat?.messages]);
 
   return {
     chats,
     activeChat,
     activeChatId,
+    sidebarHistory,
     isLoading,
     createNewChat,
     sendMessage,
