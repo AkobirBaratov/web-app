@@ -1,0 +1,3 @@
+## 2025-05-14 - Stable Callbacks for AI Streaming
+**Learning:** In high-frequency state update scenarios like AI message streaming, unstable hook callbacks (e.g., `sendMessage`) cause downstream memoized components (like `ChatInput`) to re-render unnecessarily on every token. Standard `useCallback` with dependencies often defeats memoization if the dependency (`chats`) changes frequently.
+**Action:** Use `useRef` to track the latest state within the hook and access it inside `useCallback(..., [])` to keep callback references strictly stable. Combine with functional state updates (`setChats(prev => ...)`) to ensure state consistency during rapid updates.
