@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, memo } from "react";
 import { ChatMessage } from "./ChatMessage";
 
 interface Message {
@@ -12,7 +12,7 @@ interface ChatWindowProps {
   messages: Message[];
 }
 
-export function ChatWindow({ messages }: ChatWindowProps) {
+export const ChatWindow = memo(function ChatWindow({ messages }: ChatWindowProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,4 +37,6 @@ export function ChatWindow({ messages }: ChatWindowProps) {
       )}
     </div>
   );
-}
+});
+
+ChatWindow.displayName = "ChatWindow";
