@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimized Chat Streaming Re-renders
+**Learning:** In a chat application with streaming responses, every token received triggers a state update. If the message list and input handlers are not properly memoized, the entire application (including the sidebar and chat input) re-renders for every single token.
+**Action:** Use `React.memo` for all core chat components. Stabilize callbacks like `sendMessage` using `useRef` for state access inside `useCallback` to keep the function reference strictly stable, preventing child components from re-rendering due to prop changes. Use a custom comparator for the `Sidebar` to ignore message content updates and only re-render when chat metadata (titles, IDs) or active state changes.
