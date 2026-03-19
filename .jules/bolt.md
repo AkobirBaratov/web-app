@@ -1,0 +1,3 @@
+## 2025-05-15 - [Efficient Sidebar and State Stabilization during Streaming]
+**Learning:** To prevent 'Sidebar' re-renders during rapid message streaming in a Next.js 16/React 19 environment, manual memoization with a stringified dependency key (e.g., 'chats.map(c => \`${c.id}:\${c.title}\`).join("|")') is more effective than depending on the entire 'chats' array. Additionally, using 'useRef' to track the latest state within 'useCallback' handlers ensures these handlers remain strictly stable, preventing 'ChatInput' re-renders.
+**Action:** Use string-keyed 'useMemo' dependencies for derived collection props and 'useRef' for stable handler state-tracking to minimize component re-renders during high-frequency updates.

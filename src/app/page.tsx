@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatWindow } from "@/components/ChatWindow";
 import { ChatInput } from "@/components/ChatInput";
@@ -20,6 +20,25 @@ export default function Home() {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
+  // Stable history array for Sidebar's React.memo.
+  // We want to avoid creating a new array when only message content changes.
+  const history = useMemo(() => {
+    return chats.map((c) => ({ id: c.id, title: c.title }));
+    // We intentionally only depend on a string key representing the parts of chats
+    // that affect the sidebar (id and title) to keep the reference stable during streaming.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chats.map(c => `${c.id}:${c.title}`).join('|')]);
+
+  const handleNewChat = useCallback(() => {
+    createNewChat();
+    setIsSidebarOpen(false);
+  }, [createNewChat]);
+
+  const handleSelectChat = useCallback((id: string) => {
+    setActiveChatId(id);
+    setIsSidebarOpen(false);
+  }, [setActiveChatId]);
+
   return (
     <div className="flex h-screen w-full bg-white dark:bg-gray-900 transition-colors">
       {/* Mobile Sidebar Toggle */}
@@ -37,16 +56,10 @@ export default function Home() {
         }`}
       >
         <Sidebar
-          history={chats.map((c) => ({ id: c.id, title: c.title }))}
+          history={history}
           activeChatId={activeChatId || undefined}
-          onNewChat={() => {
-            createNewChat();
-            setIsSidebarOpen(false);
-          }}
-          onSelectChat={(id) => {
-            setActiveChatId(id);
-            setIsSidebarOpen(false);
-          }}
+          onNewChat={handleNewChat}
+          onSelectChat={handleSelectChat}
         />
       </div>
 
