@@ -1,0 +1,3 @@
+## 2025-05-14 - React Compiler and Manual Memoization Dependencies
+**Learning:** Next.js 15+ React Compiler may skip optimization if manual 'useMemo' dependencies don't match its inferred dependencies. Using a derived primitive key (like a joined string of IDs) to stabilize an array reference is effective for performance but requires 'eslint-disable-next-line react-hooks/exhaustive-deps' to pass linting and prevent compiler bail-out.
+**Action:** When optimizing leaf components that depend on derived state from frequently changing arrays, use a stable string key for 'useMemo' and explicitly disable the exhaustive-deps lint rule if the compiler complains about mismatching dependencies.
