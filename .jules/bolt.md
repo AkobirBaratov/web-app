@@ -1,0 +1,3 @@
+## 2026-03-24 - Optimizing Chat Streaming Re-renders
+**Learning:** During real-time AI streaming, the entire component tree often re-renders on every token because the global 'chats' state is updated. This causes significant performance degradation in the Sidebar (which only needs to know about chat titles/IDs) and the ChatInput (which is usually independent of the streaming content).
+**Action:** Use a combination of 'React.memo' on UI components, 'useCallback' with 'useRef' state-tracking for stable event handlers in 'useChat', and 'useMemo' for computing stable derived props (like 'history') in the parent component to ensure only the strictly necessary components re-render during streaming.
