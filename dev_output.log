@@ -4,21 +4,6 @@ $ next dev
 - Network:       http://192.168.0.2:3000
 
 ✓ Starting...
-✓ Ready in 1053ms
-○ Compiling / ...
- GET / 200 in 6.1s (compile: 5.6s, render: 424ms)
- GET / 200 in 84ms (compile: 7ms, render: 78ms)
-SyntaxError: Unexpected end of JSON input
-    at JSON.parse (<anonymous>)
-    at POST (src/app/api/chat/route.ts:5:36)
-  3 | export async function POST(req: Request) {
-  4 |   try {
-> 5 |     const { messages } = await req.json();
-    |                                    ^
-  6 |
-  7 |     // In a real app, you would call OpenAI/Claude/Ollama here.
-  8 |     // We'll simulate a streaming response for now.
- GET / 200 in 73ms (compile: 5ms, render: 68ms)
- POST /api/chat 200 in 1523ms (compile: 4ms, render: 1520ms)
- GET / 200 in 393ms (compile: 130ms, render: 263ms)
- POST /api/chat 200 in 1522ms (compile: 3ms, render: 1518ms)
+✓ Ready in 1081ms
+ GET / 200 in 787ms (compile: 422ms, render: 365ms)
+ POST /api/chat 200 in 1943ms (compile: 108ms, render: 1836ms)
