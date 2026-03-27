@@ -1,0 +1,4 @@
+## 2025-05-14 - Optimizing Chat Streaming Re-renders
+**Learning:** In React applications with real-time streaming (like AI chat), every token update triggers a state change. Without careful memoization, this causes the entire UI (Sidebar, Input, History) to re-render hundreds of times. `React.memo` is only effective if props are stable. Standard `useMemo(() => ..., [array])` fails if the array itself is recreated every render. Using a derived string key (e.g., `chats.map(c => c.id + c.title).join(",")`) as a `useMemo` dependency provides a stable reference for components that only care about metadata.
+
+**Action:** When handling high-frequency state updates (streaming), stabilize hook callbacks using `useRef` for state access and apply surgical `useMemo` dependencies to prevent downstream re-renders of unrelated components.
