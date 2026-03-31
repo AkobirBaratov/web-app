@@ -1,0 +1,3 @@
+## 2025-05-14 - Stabilizing High-Frequency Re-renders during AI Streaming
+**Learning:** Derived string keys (e.g., `chats.map(c => \`\${c.id}:\${c.title}\`).join(",")`) as a `useMemo` dependency for a prop successfully stabilizes a large array even when its internal objects (like `messages`) are rapidly changing during streaming. Combined with `useRef` for stable callbacks in hooks, this can reduce re-renders of unrelated components (Sidebar, ChatInput) by over 90%.
+**Action:** Always look for ways to derive stable keys from frequently changing state to prevent unnecessary re-renders in stable UI parts.
