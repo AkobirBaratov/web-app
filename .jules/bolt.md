@@ -1,0 +1,3 @@
+## 2025-05-14 - Stabilizing props during high-frequency streaming
+**Learning:** In React 19/Next 16, the React Compiler may skip optimizations if manual `useMemo` dependencies (like a derived string key) don't match inferred dependencies (like the original array). However, for performance-critical stabilization of props during AI streaming, using a derived string dependency (e.g., `chats.map(...).join(",")`) is often necessary to prevent child re-renders, as it breaks the reference link to the rapidly changing state.
+**Action:** Use derived string keys for `useMemo` dependencies when you need to ignore property-level updates (like message content) in a parent component, and use `// eslint-disable-next-line react-hooks/exhaustive-deps` to satisfy the linter.
