@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -17,6 +17,18 @@ export function useChat() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Refs to track latest state for stable callback access without re-renders
+  const chatsRef = useRef(chats);
+  const activeChatIdRef = useRef(activeChatId);
+
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  useEffect(() => {
+    activeChatIdRef.current = activeChatId;
+  }, [activeChatId]);
 
   // Load chats from localStorage
   useEffect(() => {
@@ -43,57 +55,61 @@ export function useChat() {
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats((prev) => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
-    let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChatId = activeChatIdRef.current;
+    const userMessage: Message = { role: "user", content };
 
     if (!currentChatId) {
       const newChat: Chat = {
         id: Date.now().toString(),
         title: content.slice(0, 30) + (content.length > 30 ? "..." : ""),
-        messages: [],
+        messages: [userMessage],
       };
       currentChatId = newChat.id;
-      currentChats = [newChat, ...currentChats];
-      setChats(currentChats);
+      setChats((prev) => [newChat, ...prev]);
       setActiveChatId(currentChatId);
+    } else {
+      setChats((prev) =>
+        prev.map((chat) => {
+          if (chat.id === currentChatId) {
+            return {
+              ...chat,
+              title: chat.messages.length === 0 ? content.slice(0, 30) : chat.title,
+              messages: [...chat.messages, userMessage],
+            };
+          }
+          return chat;
+        })
+      );
     }
 
-    const userMessage: Message = { role: "user", content };
-
-    // Update local state with user message
-    const updatedChats = currentChats.map((chat) => {
-      if (chat.id === currentChatId) {
-        return {
-          ...chat,
-          title: chat.messages.length === 0 ? content.slice(0, 30) : chat.title,
-          messages: [...chat.messages, userMessage],
-        };
-      }
-      return chat;
-    });
-    setChats(updatedChats);
     setIsLoading(true);
 
     try {
+      // Get the updated messages for the current chat
+      // We know it's at least [userMessage] if it was a new chat,
+      // or chat.messages + [userMessage] if it was existing.
+      const currentChat = chatsRef.current.find(c => c.id === currentChatId);
+      const messages = currentChat
+        ? [...currentChat.messages, userMessage]
+        : [userMessage];
+
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: updatedChats.find(c => c.id === currentChatId)?.messages || []
-        }),
+        body: JSON.stringify({ messages }),
       });
 
       if (!response.ok) throw new Error("Failed to send message");
@@ -139,7 +155,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   return {
     chats,
