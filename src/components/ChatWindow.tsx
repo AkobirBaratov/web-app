@@ -24,7 +24,9 @@ export function ChatWindow({ messages }: ChatWindowProps) {
       {messages.length === 0 ? (
         <div className="flex h-full items-center justify-center">
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-gray-200 dark:text-gray-700">How can I help you today?</h1>
+            <h1 className="text-4xl font-bold text-gray-200 dark:text-gray-700">
+              How can I help you today?
+            </h1>
           </div>
         </div>
       ) : (
