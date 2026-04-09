@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import { User, Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,11 +10,16 @@ interface Message {
   content: string;
 }
 
-export function ChatMessage({ message }: { message: Message }) {
+export const ChatMessage = memo(function ChatMessage({ message }: { message: Message }) {
   const isUser = message.role === "user";
 
   return (
-    <div className={cn("group w-full py-8", isUser ? "bg-transparent" : "bg-gray-50 dark:bg-gray-800/50")}>
+    <div
+      className={cn(
+        "group w-full py-8",
+        isUser ? "bg-transparent" : "bg-gray-50 dark:bg-gray-800/50"
+      )}
+    >
       <div className="mx-auto flex max-w-3xl gap-4 px-4">
         <div
           className={cn(
@@ -32,4 +37,6 @@ export function ChatMessage({ message }: { message: Message }) {
       </div>
     </div>
   );
-}
+});
+
+ChatMessage.displayName = "ChatMessage";
