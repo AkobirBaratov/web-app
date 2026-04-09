@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, memo } from "react";
 import { ChatMessage } from "./ChatMessage";
 
 interface Message {
@@ -12,7 +12,7 @@ interface ChatWindowProps {
   messages: Message[];
 }
 
-export function ChatWindow({ messages }: ChatWindowProps) {
+export const ChatWindow = memo(function ChatWindow({ messages }: ChatWindowProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -24,7 +24,9 @@ export function ChatWindow({ messages }: ChatWindowProps) {
       {messages.length === 0 ? (
         <div className="flex h-full items-center justify-center">
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-gray-200 dark:text-gray-700">How can I help you today?</h1>
+            <h1 className="text-4xl font-bold text-gray-200 dark:text-gray-700">
+              How can I help you today?
+            </h1>
           </div>
         </div>
       ) : (
@@ -37,4 +39,6 @@ export function ChatWindow({ messages }: ChatWindowProps) {
       )}
     </div>
   );
-}
+});
+
+ChatWindow.displayName = "ChatWindow";
