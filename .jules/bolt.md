@@ -1,0 +1,3 @@
+## 2025-05-14 - Anti-pattern: Side effects via functional state updaters
+**Learning:** Capturing the "next" state in a local variable from within a 'setState' functional updater to use in a subsequent async operation (like a fetch call) is unreliable. React does not guarantee that the updater runs immediately or that the closure will be updated before the next line of code executes.
+**Action:** Calculate the next state outside of 'setState' using a 'useRef' that tracks the current state, apply the update to the result, call 'setState' with it, and then use that calculated result for side effects.
