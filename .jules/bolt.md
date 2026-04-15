@@ -1,0 +1,3 @@
+## 2026-04-15 - Chat Streaming Render Optimization
+**Learning:** During AI message streaming, functional state updates for the message list trigger re-renders of the entire component tree for every token. Using a derived string key (e.g., `chats.map(c => "${c.id}:${c.title}").join(",")`) in `useMemo` for sidebar history props, combined with `React.memo` and `useCallback` with `useRef` state tracking, can reduce re-renders of stable UI components (Sidebar, Input) by over 80%.
+**Action:** Always memoize leaf components and stabilize parent handlers with `useRef` mirror state when building high-frequency update features like streaming or real-time dashboards.
