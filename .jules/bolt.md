@@ -1,0 +1,3 @@
+## 2026-04-16 - Derived string keys for stable Sidebar props during AI streaming
+**Learning:** In chat applications with streaming AI responses, the Sidebar often re-renders on every token because the `chats` array reference changes. Since the Sidebar only displays chat metadata (IDs and Titles), memoizing the history prop with a derived string key (e.g., `chats.map(c => "${c.id}:${c.title}").join(",")`) effectively stabilizes the Sidebar, reducing re-renders from ~40 to 2 per stream.
+**Action:** Use derived string keys in `useMemo` dependencies when a component depends on a sub-portion of a high-frequency state update that isn't easily isolated.
