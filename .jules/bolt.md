@@ -1,0 +1,3 @@
+## 2025-05-15 - [Race Condition with Refs in Functional Updates]
+**Learning:** Using a Ref to capture state (e.g., `chatsRef.current`) and then immediately calling a functional state update (`setChats(prev => ...)`) within the same synchronous block can lead to race conditions or duplicate state entries if the Ref is not perfectly synchronized with the React state cycle. It is safer to use functional updates for all state-dependent transitions.
+**Action:** When a stable callback needs to update state based on current state, always use the functional updater form of `setState` and ensure that logic for adding new items vs updating existing ones is cleanly separated to avoid duplication.
