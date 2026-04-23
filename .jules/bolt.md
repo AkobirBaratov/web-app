@@ -1,0 +1,3 @@
+## 2025-05-15 - Optimizing Chat Streaming Re-renders
+**Learning:** During active AI message streaming, the frequent state updates (token by token) trigger full component tree re-renders if props are not stabilized. Even with `React.memo`, if the parent (Home) passes a new array reference for history on every render, the Sidebar will re-render.
+**Action:** Use a derived string key (IDs and titles) in `useMemo` dependencies to provide a stable reference for the history prop, effectively ignoring content changes during streaming. Also, use `useRef` in the state hook to keep handler references (`sendMessage`) strictly stable while still accessing the latest state for the API call.
