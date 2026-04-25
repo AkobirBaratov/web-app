@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatWindow } from "@/components/ChatWindow";
 import { ChatInput } from "@/components/ChatInput";
@@ -20,6 +20,23 @@ export default function Home() {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
+  const handleNewChat = useCallback(() => {
+    createNewChat();
+    setIsSidebarOpen(false);
+  }, [createNewChat]);
+
+  const handleSelectChat = useCallback((id: string) => {
+    setActiveChatId(id);
+    setIsSidebarOpen(false);
+  }, [setActiveChatId]);
+
+  const sidebarHistory = useMemo(() => {
+    return chats.map((c) => ({ id: c.id, title: c.title }));
+    // We use a derived string key to ensure the Sidebar only re-renders when chat metadata changes,
+    // avoiding re-renders on every token during streaming updates to message content.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chats.map(c => `${c.id}:${c.title}`).join(",")]);
+
   return (
     <div className="flex h-screen w-full bg-white dark:bg-gray-900 transition-colors">
       {/* Mobile Sidebar Toggle */}
@@ -37,16 +54,10 @@ export default function Home() {
         }`}
       >
         <Sidebar
-          history={chats.map((c) => ({ id: c.id, title: c.title }))}
+          history={sidebarHistory}
           activeChatId={activeChatId || undefined}
-          onNewChat={() => {
-            createNewChat();
-            setIsSidebarOpen(false);
-          }}
-          onSelectChat={(id) => {
-            setActiveChatId(id);
-            setIsSidebarOpen(false);
-          }}
+          onNewChat={handleNewChat}
+          onSelectChat={handleSelectChat}
         />
       </div>
 
