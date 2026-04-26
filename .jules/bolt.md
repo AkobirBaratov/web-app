@@ -1,0 +1,3 @@
+## 2025-05-15 - Stabilizing parent-provided props for streaming performance
+**Learning:** Even with `React.memo`, child components (like Sidebars) re-render during streaming if the parent state changes reference. Stabilizing derived props using `useMemo` with a derived string key (e.g., `chats.map(c => c.id).join(",")`) is more effective than standard dependency arrays when the source data changes frequently but the derived metadata doesn't.
+**Action:** Always check if parent-provided props for memoized components can be stabilized with derived keys during high-frequency state updates like streaming.
