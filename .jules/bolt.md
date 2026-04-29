@@ -1,0 +1,3 @@
+## 2025-05-15 - Optimize chat streaming performance
+**Learning:** Real-time AI message streaming causes high-frequency state updates in the parent component, triggering cascaded re-renders of the entire UI (Sidebar, ChatInput, etc.) even when their props shouldn't change. Memoization alone is insufficient if parent-provided props (like history) or callbacks are recreated on every render.
+**Action:** Wrap UI components in `React.memo`, use `useCallback` for event handlers, and use `useMemo` with a stable derived key (e.g., joined string of IDs/titles) for complex props like chat history to ensure referential stability during streaming. Use `useRef` to track state for stable callbacks in the messaging hook.
