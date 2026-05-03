@@ -12,7 +12,7 @@ interface ChatWindowProps {
   messages: Message[];
 }
 
-export function ChatWindow({ messages }: ChatWindowProps) {
+function ChatWindowComponent({ messages }: ChatWindowProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,3 +38,6 @@ export function ChatWindow({ messages }: ChatWindowProps) {
     </div>
   );
 }
+
+ChatWindowComponent.displayName = "ChatWindow";
+export const ChatWindow = React.memo(ChatWindowComponent);

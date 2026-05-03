@@ -10,7 +10,7 @@ interface Message {
   content: string;
 }
 
-export function ChatMessage({ message }: { message: Message }) {
+function ChatMessageComponent({ message }: { message: Message }) {
   const isUser = message.role === "user";
 
   return (
@@ -33,3 +33,6 @@ export function ChatMessage({ message }: { message: Message }) {
     </div>
   );
 }
+
+ChatMessageComponent.displayName = "ChatMessage";
+export const ChatMessage = React.memo(ChatMessageComponent);
