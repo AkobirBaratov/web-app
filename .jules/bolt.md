@@ -1,0 +1,3 @@
+## 2026-05-12 - Optimization of Chat Streaming Performance
+**Learning:** The 'Home' component (src/app/page.tsx) was re-rendering for every message token received during streaming because it consumed the 'chats' state. This caused all child components (Sidebar, ChatInput, ChatMessage) to re-render, even if their own props hadn't changed logically.
+**Action:** Combined 'React.memo' on child components with 'useCallback' and 'useRef' state-tracking in 'useChat.ts' to stabilize handler references. Additionally, used a derived string key (joining chat IDs and titles) in 'useMemo' for the Sidebar's 'history' prop to prevent re-renders when the 'chats' array reference changes but the titles remain the same.
