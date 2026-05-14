@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,6 +18,19 @@ export function useChat() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Refs to keep stable references for callbacks
+  const chatsRef = useRef<Chat[]>([]);
+  const activeChatIdRef = useRef<string | null>(null);
+
+  // Sync refs with state
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  useEffect(() => {
+    activeChatIdRef.current = activeChatId;
+  }, [activeChatId]);
+
   // Load chats from localStorage
   useEffect(() => {
     const saved = localStorage.getItem("chat-history");
@@ -34,57 +47,64 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage - only when loading finishes to avoid heavy IO during streaming
   useEffect(() => {
-    if (chats.length > 0) {
+    if (chats.length > 0 && !isLoading) {
       localStorage.setItem("chat-history", JSON.stringify(chats));
     }
-  }, [chats]);
+  }, [chats, isLoading]);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const handleSetActiveChatId = useCallback((id: string | null) => {
+    setActiveChatId(id);
+  }, []);
+
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
-    let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChatId = activeChatIdRef.current;
+    let currentChats = [...chatsRef.current];
+
+    const userMessage: Message = { role: "user", content };
 
     if (!currentChatId) {
       const newChat: Chat = {
         id: Date.now().toString(),
         title: content.slice(0, 30) + (content.length > 30 ? "..." : ""),
-        messages: [],
+        messages: [userMessage],
       };
       currentChatId = newChat.id;
       currentChats = [newChat, ...currentChats];
       setChats(currentChats);
+      chatsRef.current = currentChats;
       setActiveChatId(currentChatId);
+    } else {
+      // Update local state with user message
+      currentChats = currentChats.map((chat) => {
+        if (chat.id === currentChatId) {
+          return {
+            ...chat,
+            title: chat.messages.length === 0 ? content.slice(0, 30) : chat.title,
+            messages: [...chat.messages, userMessage],
+          };
+        }
+        return chat;
+      });
+      setChats(currentChats);
+      chatsRef.current = currentChats;
     }
 
-    const userMessage: Message = { role: "user", content };
-
-    // Update local state with user message
-    const updatedChats = currentChats.map((chat) => {
-      if (chat.id === currentChatId) {
-        return {
-          ...chat,
-          title: chat.messages.length === 0 ? content.slice(0, 30) : chat.title,
-          messages: [...chat.messages, userMessage],
-        };
-      }
-      return chat;
-    });
-    setChats(updatedChats);
     setIsLoading(true);
 
     try {
@@ -92,7 +112,7 @@ export function useChat() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: updatedChats.find(c => c.id === currentChatId)?.messages || []
+          messages: currentChats.find(c => c.id === currentChatId)?.messages || []
         }),
       });
 
@@ -139,7 +159,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   return {
     chats,
@@ -148,6 +168,6 @@ export function useChat() {
     isLoading,
     createNewChat,
     sendMessage,
-    setActiveChatId,
+    setActiveChatId: handleSetActiveChatId,
   };
 }
