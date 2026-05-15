@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,6 +18,19 @@ export function useChat() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Refs for stable access in callbacks
+  const chatsRef = useRef<Chat[]>([]);
+  const activeChatIdRef = useRef<string | null>(null);
+
+  // Sync refs with state
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  useEffect(() => {
+    activeChatIdRef.current = activeChatId;
+  }, [activeChatId]);
+
   // Load chats from localStorage
   useEffect(() => {
     const saved = localStorage.getItem("chat-history");
@@ -34,30 +47,31 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage - only when not loading to avoid frequent writes
   useEffect(() => {
-    if (chats.length > 0) {
+    if (chats.length > 0 && !isLoading) {
       localStorage.setItem("chat-history", JSON.stringify(chats));
     }
-  }, [chats]);
+  }, [chats, isLoading]);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats((prev) => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
-    let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChatId = activeChatIdRef.current;
+    let currentChats = [...chatsRef.current];
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -69,6 +83,9 @@ export function useChat() {
       currentChats = [newChat, ...currentChats];
       setChats(currentChats);
       setActiveChatId(currentChatId);
+      // Immediately update ref so next steps use it
+      chatsRef.current = currentChats;
+      activeChatIdRef.current = currentChatId;
     }
 
     const userMessage: Message = { role: "user", content };
@@ -84,7 +101,9 @@ export function useChat() {
       }
       return chat;
     });
+
     setChats(updatedChats);
+    chatsRef.current = updatedChats;
     setIsLoading(true);
 
     try {
@@ -139,7 +158,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   return {
     chats,
