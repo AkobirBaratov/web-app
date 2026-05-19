@@ -1,0 +1,3 @@
+## 2025-05-15 - Chat Streaming Bottleneck
+**Learning:** The 'Home' component re-renders for every message token received during streaming because it consumes the 'chats' state. Performance optimizations must focus on preventing these renders from propagating to child components using 'React.memo' and stable prop handlers (useCallback/useMemo). Additionally, synchronous 'localStorage' writes during every token update add significant overhead; deferring persistence until 'isLoading' is false improves responsiveness.
+**Action:** Always memoize peripheral components (Sidebar, Input) and stabilize their props using derived string keys or stable callbacks when a parent component manages high-frequency state updates like streaming.
