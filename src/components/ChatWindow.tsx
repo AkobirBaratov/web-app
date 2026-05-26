@@ -13,6 +13,7 @@ interface ChatWindowProps {
 }
 
 export function ChatWindow({ messages }: ChatWindowProps) {
+
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
