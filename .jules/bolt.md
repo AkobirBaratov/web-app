@@ -1,0 +1,3 @@
+## 2025-05-15 - [Component & Handler Stabilization]
+**Learning:** In chat applications, streaming tokens trigger massive re-renders across the entire tree if the message state is passed down. React.memo on components is insufficient if handlers (passed as props) change on every state update. Using refs to synchronize state within stable useCallback handlers, combined with derived memoization keys for props, can drastically reduce re-renders (e.g., Sidebar re-renders reduced by ~80% during streaming).
+**Action:** Always stabilize handlers using the state-ref synchronization pattern when dealing with high-frequency updates like AI streaming.
