@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,15 +18,30 @@ export function useChat() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Use refs to keep track of current state for stable callbacks
+  const chatsRef = useRef(chats);
+  const activeChatIdRef = useRef(activeChatId);
+
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  useEffect(() => {
+    activeChatIdRef.current = activeChatId;
+  }, [activeChatId]);
+
   // Load chats from localStorage
   useEffect(() => {
     const saved = localStorage.getItem("chat-history");
     if (saved) {
       try {
-        const parsed = JSON.parse(saved);
-        setChats(parsed);
-        if (parsed.length > 0) {
-          setActiveChatId(parsed[0].id);
+        const parsed = JSON.parse(saved) as Chat[];
+        if (parsed && Array.isArray(parsed)) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setChats(parsed);
+          if (parsed.length > 0) {
+            setActiveChatId(parsed[0].id);
+          }
         }
       } catch (e) {
         console.error("Failed to parse chat history", e);
@@ -34,30 +49,34 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage - only when not loading to avoid expensive ops during streaming
   useEffect(() => {
-    if (chats.length > 0) {
+    if (chats.length > 0 && !isLoading) {
       localStorage.setItem("chat-history", JSON.stringify(chats));
     }
-  }, [chats]);
+  }, [chats, isLoading]);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => {
+      const next = [newChat, ...prev];
+      chatsRef.current = next;
+      return next;
+    });
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
-    let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChatId = activeChatIdRef.current;
+    let currentChats = [...chatsRef.current];
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -121,15 +140,15 @@ export function useChat() {
 
         setChats(prev => prev.map(chat => {
           if (chat.id === currentChatId) {
-            const newMessages = [...chat.messages];
-            const lastMsg = newMessages[newMessages.length - 1];
-            if (lastMsg && lastMsg.role === "assistant") {
-              newMessages[newMessages.length - 1] = {
-                ...lastMsg,
-                content: lastMsg.content + text
-              };
-            }
-            return { ...chat, messages: newMessages };
+            return {
+              ...chat,
+              messages: chat.messages.map((msg, idx) => {
+                if (idx === chat.messages.length - 1 && msg.role === "assistant") {
+                  return { ...msg, content: msg.content + text };
+                }
+                return msg;
+              })
+            };
           }
           return chat;
         }));
@@ -139,7 +158,11 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
+
+  const handleSetActiveChatId = useCallback((id: string | null) => {
+    setActiveChatId(id);
+  }, []);
 
   return {
     chats,
@@ -148,6 +171,6 @@ export function useChat() {
     isLoading,
     createNewChat,
     sendMessage,
-    setActiveChatId,
+    setActiveChatId: handleSetActiveChatId,
   };
 }
