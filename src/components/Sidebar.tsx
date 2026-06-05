@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
 import { Plus, MessageSquare, Settings, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +16,7 @@ interface SidebarProps {
   onSelectChat: (id: string) => void;
 }
 
-export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: SidebarProps) {
+export const Sidebar = memo(({ history, activeChatId, onNewChat, onSelectChat }: SidebarProps) => {
   return (
     <div className="flex h-full w-64 flex-col bg-gray-900 text-white">
       <div className="p-4">
@@ -59,4 +59,6 @@ export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: Side
       </div>
     </div>
   );
-}
+});
+
+Sidebar.displayName = "Sidebar";
