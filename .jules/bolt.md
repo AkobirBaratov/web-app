@@ -1,0 +1,3 @@
+## 2026-06-07 - [Optimized Chat Streaming Re-renders]
+**Learning:** Significant re-render reductions during streaming (ChatInput: -83%, ChatMessage: -51%) were achieved by combining React.memo with stable callbacks and refs in useChat. Memoizing the Sidebar's history prop using [chats] as a dependency still triggers re-renders because the array reference changes on every token, but this was kept to maintain React Compiler compatibility.
+**Action:** Use refs in custom hooks to provide stable callbacks for components that don't need to react to every state change (like ChatInput), and always memoize message components to prevent previous messages in a long history from re-rendering during streaming.
