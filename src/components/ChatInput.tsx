@@ -8,7 +8,7 @@ interface ChatInputProps {
   disabled?: boolean;
 }
 
-export function ChatInput({ onSend, disabled }: ChatInputProps) {
+export const ChatInput = React.memo(function ChatInput({ onSend, disabled }: ChatInputProps) {
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -63,4 +63,6 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
       </p>
     </div>
   );
-}
+});
+
+ChatInput.displayName = "ChatInput";
