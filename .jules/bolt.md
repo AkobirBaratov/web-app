@@ -1,0 +1,3 @@
+## 2025-05-15 - [Optimization of Streaming Chat Interface]
+**Learning:** Synchronous `localStorage` writes on every token during AI streaming causes significant main-thread "jank" and UI stuttering as the chat history grows. Additionally, un-memoized components like `Sidebar` and `ChatMessage` re-render unnecessarily on every token, causing O(N) performance degradation where N is the number of messages.
+**Action:** Always defer persistence until `isLoading` is false (streaming complete). Use `React.memo` for list items and sidebar, and stabilize handlers with `useCallback` + `useRef` to ensure re-renders only occur in the specific message being updated.
