@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatWindow } from "@/components/ChatWindow";
 import { ChatInput } from "@/components/ChatInput";
@@ -20,11 +20,40 @@ export default function Home() {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
+  // Stable handlers to prevent re-rendering memoized child components
+  const handleNewChat = useCallback(() => {
+    createNewChat();
+    setIsSidebarOpen(false);
+  }, [createNewChat]);
+
+  const handleSelectChat = useCallback((id: string) => {
+    setActiveChatId(id);
+    setIsSidebarOpen(false);
+  }, [setActiveChatId]);
+
+  const toggleSidebar = useCallback(() => {
+    setIsSidebarOpen(prev => !prev);
+  }, []);
+
+  const closeSidebar = useCallback(() => {
+    setIsSidebarOpen(false);
+  }, []);
+
+  // Use a stable key to only re-memoize history array if chat IDs or titles change.
+  // This prevents the Sidebar from re-rendering during message streaming.
+  const historyKey = chats.map(c => `${c.id}:${c.title}`).join("|");
+
+  const sidebarHistory = useMemo(() =>
+    chats.map((c) => ({ id: c.id, title: c.title })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [historyKey]
+  );
+
   return (
     <div className="flex h-screen w-full bg-white dark:bg-gray-900 transition-colors">
       {/* Mobile Sidebar Toggle */}
       <button
-        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+        onClick={toggleSidebar}
         className="fixed left-4 top-4 z-50 rounded-md border border-gray-200 bg-white p-2 shadow-sm md:hidden dark:border-gray-700 dark:bg-gray-800 dark:text-white"
       >
         {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}
@@ -37,23 +66,17 @@ export default function Home() {
         }`}
       >
         <Sidebar
-          history={chats.map((c) => ({ id: c.id, title: c.title }))}
+          history={sidebarHistory}
           activeChatId={activeChatId || undefined}
-          onNewChat={() => {
-            createNewChat();
-            setIsSidebarOpen(false);
-          }}
-          onSelectChat={(id) => {
-            setActiveChatId(id);
-            setIsSidebarOpen(false);
-          }}
+          onNewChat={handleNewChat}
+          onSelectChat={handleSelectChat}
         />
       </div>
 
       {/* Overlay for mobile sidebar */}
       {isSidebarOpen && (
         <div
-          onClick={() => setIsSidebarOpen(false)}
+          onClick={closeSidebar}
           className="fixed inset-0 z-30 bg-black/50 md:hidden"
         />
       )}
