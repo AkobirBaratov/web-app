@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimizing Message Streaming Renders
+**Learning:** In a streaming chat application, updating the root state on every token causes the entire component tree to re-render. Even with `React.memo`, if props like arrays or objects are recreated on every render (e.g., via `map` in props), memoization is bypassed. Stabilizing these props with `useMemo` and ensuring stable handler references with `useRef` + `useCallback` is critical.
+**Action:** Use `React.memo` for leaf components, `useCallback` for all handlers passed to them, and `useMemo` with stable dependency keys (like joined strings of IDs and titles) for derived props to maximize the effectiveness of memoization during high-frequency state updates.
