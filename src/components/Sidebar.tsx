@@ -16,7 +16,7 @@ interface SidebarProps {
   onSelectChat: (id: string) => void;
 }
 
-export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: SidebarProps) {
+function SidebarComponent({ history, activeChatId, onNewChat, onSelectChat }: SidebarProps) {
   return (
     <div className="flex h-full w-64 flex-col bg-gray-900 text-white">
       <div className="p-4">
@@ -60,3 +60,25 @@ export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: Side
     </div>
   );
 }
+
+export const Sidebar = React.memo(SidebarComponent, (prevProps, nextProps) => {
+  // Only re-render if activeChatId changes or history contents (length/titles) change.
+  // This prevents Sidebar from re-rendering during message streaming since history titles
+  // don't change after the first message.
+  if (prevProps.activeChatId !== nextProps.activeChatId) return false;
+  if (prevProps.onNewChat !== nextProps.onNewChat) return false;
+  if (prevProps.onSelectChat !== nextProps.onSelectChat) return false;
+
+  if (prevProps.history.length !== nextProps.history.length) return false;
+
+  for (let i = 0; i < prevProps.history.length; i++) {
+    if (prevProps.history[i].id !== nextProps.history[i].id ||
+        prevProps.history[i].title !== nextProps.history[i].title) {
+      return false;
+    }
+  }
+
+  return true;
+});
+
+Sidebar.displayName = "Sidebar";
