@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useEffect } from "react";
+import React, { memo, useRef, useEffect } from "react";
 import { ChatMessage } from "./ChatMessage";
 
 interface Message {
@@ -12,7 +12,7 @@ interface ChatWindowProps {
   messages: Message[];
 }
 
-export function ChatWindow({ messages }: ChatWindowProps) {
+export const ChatWindow = memo(function ChatWindow({ messages }: ChatWindowProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,11 +30,13 @@ export function ChatWindow({ messages }: ChatWindowProps) {
       ) : (
         <div className="flex flex-col">
           {messages.map((msg, i) => (
-            <ChatMessage key={i} message={msg} />
+            <ChatMessage key={`${msg.role}-${i}`} message={msg} />
           ))}
           <div ref={bottomRef} className="h-32" />
         </div>
       )}
     </div>
   );
-}
+});
+
+ChatWindow.displayName = "ChatWindow";
