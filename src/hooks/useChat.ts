@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -43,17 +43,17 @@ export function useChat() {
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
     let currentChatId = activeChatId;
@@ -121,15 +121,18 @@ export function useChat() {
 
         setChats(prev => prev.map(chat => {
           if (chat.id === currentChatId) {
-            const newMessages = [...chat.messages];
-            const lastMsg = newMessages[newMessages.length - 1];
+            const messages = chat.messages;
+            const lastIdx = messages.length - 1;
+            const lastMsg = messages[lastIdx];
+
             if (lastMsg && lastMsg.role === "assistant") {
-              newMessages[newMessages.length - 1] = {
+              const updatedMessages = [...messages];
+              updatedMessages[lastIdx] = {
                 ...lastMsg,
                 content: lastMsg.content + text
               };
+              return { ...chat, messages: updatedMessages };
             }
-            return { ...chat, messages: newMessages };
           }
           return chat;
         }));
@@ -139,7 +142,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeChatId, chats]);
 
   return {
     chats,
