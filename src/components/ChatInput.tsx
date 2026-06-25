@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, memo } from "react";
 import { SendHorizontal } from "lucide-react";
 
 interface ChatInputProps {
@@ -8,7 +8,7 @@ interface ChatInputProps {
   disabled?: boolean;
 }
 
-export function ChatInput({ onSend, disabled }: ChatInputProps) {
+export const ChatInput = memo(function ChatInput({ onSend, disabled }: ChatInputProps) {
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -63,4 +63,6 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
       </p>
     </div>
   );
-}
+});
+
+ChatInput.displayName = "ChatInput";
