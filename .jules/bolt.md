@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimizing Streaming Chat Re-renders
+**Learning:** During AI message streaming, the frequent state updates (per token) cause the entire component tree to re-render if not carefully memoized. Using a derived string key (joined IDs and titles) as a useMemo dependency for sidebar history prevents the Sidebar from re-rendering when only message content changes. Additionally, gating localStorage IO behind an `isLoading` check prevents expensive synchronous operations during high-frequency streaming updates.
+**Action:** Always derive stable primitive keys for useMemo dependencies when the underlying state collection contains rapidly changing nested data.
