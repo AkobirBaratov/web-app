@@ -8,7 +8,12 @@ interface ChatInputProps {
   disabled?: boolean;
 }
 
-export function ChatInput({ onSend, disabled }: ChatInputProps) {
+/**
+ * ChatInput component for sending messages.
+ * Wrapped in React.memo to avoid re-renders during AI response streaming,
+ * as the input state is independent of the chat history updates.
+ */
+export const ChatInput = React.memo(function ChatInput({ onSend, disabled }: ChatInputProps) {
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -63,4 +68,6 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
       </p>
     </div>
   );
-}
+});
+
+ChatInput.displayName = "ChatInput";

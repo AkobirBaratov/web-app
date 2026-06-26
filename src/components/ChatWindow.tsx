@@ -12,7 +12,12 @@ interface ChatWindowProps {
   messages: Message[];
 }
 
-export function ChatWindow({ messages }: ChatWindowProps) {
+/**
+ * ChatWindow component displaying the list of messages.
+ * Wrapped in React.memo to prevent re-renders unless the messages array changes.
+ * During streaming, only the ChatWindow and the active ChatMessage should update.
+ */
+export const ChatWindow = React.memo(function ChatWindow({ messages }: ChatWindowProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,4 +42,6 @@ export function ChatWindow({ messages }: ChatWindowProps) {
       )}
     </div>
   );
-}
+});
+
+ChatWindow.displayName = "ChatWindow";
