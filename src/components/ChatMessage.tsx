@@ -10,7 +10,12 @@ interface Message {
   content: string;
 }
 
-export function ChatMessage({ message }: { message: Message }) {
+/**
+ * ChatMessage component displaying an individual message.
+ * Wrapped in React.memo so that only the message being currently streamed re-renders.
+ * Previous messages in the list will skip re-rendering.
+ */
+export const ChatMessage = React.memo(function ChatMessage({ message }: { message: Message }) {
   const isUser = message.role === "user";
 
   return (
@@ -32,4 +37,6 @@ export function ChatMessage({ message }: { message: Message }) {
       </div>
     </div>
   );
-}
+});
+
+ChatMessage.displayName = "ChatMessage";
