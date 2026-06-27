@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -17,6 +17,12 @@ export function useChat() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Use ref to keep chats stable for useCallback
+  const chatsRef = useRef<Chat[]>(chats);
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
 
   // Load chats from localStorage
   useEffect(() => {
@@ -43,47 +49,48 @@ export function useChat() {
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
+    const newId = Date.now().toString();
     const newChat: Chat = {
-      id: Date.now().toString(),
+      id: newId,
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
-    setActiveChatId(newChat.id);
-  };
+    setChats(prev => [newChat, ...prev]);
+    setActiveChatId(newId);
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
-    let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let targetChatId = activeChatId;
+    let localChats = [...chatsRef.current];
+    const userMessage: Message = { role: "user", content };
 
-    if (!currentChatId) {
+    if (!targetChatId) {
       const newChat: Chat = {
         id: Date.now().toString(),
         title: content.slice(0, 30) + (content.length > 30 ? "..." : ""),
         messages: [],
       };
-      currentChatId = newChat.id;
-      currentChats = [newChat, ...currentChats];
-      setChats(currentChats);
-      setActiveChatId(currentChatId);
+      targetChatId = newChat.id;
+      localChats = [newChat, ...localChats];
+      setActiveChatId(targetChatId);
     }
 
-    const userMessage: Message = { role: "user", content };
-
-    // Update local state with user message
-    const updatedChats = currentChats.map((chat) => {
-      if (chat.id === currentChatId) {
+    let finalMessages: Message[] = [];
+    const updatedChats = localChats.map((chat) => {
+      if (chat.id === targetChatId) {
+        finalMessages = [...chat.messages, userMessage];
         return {
           ...chat,
           title: chat.messages.length === 0 ? content.slice(0, 30) : chat.title,
-          messages: [...chat.messages, userMessage],
+          messages: finalMessages,
         };
       }
       return chat;
     });
+
     setChats(updatedChats);
     setIsLoading(true);
 
@@ -91,9 +98,7 @@ export function useChat() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: updatedChats.find(c => c.id === currentChatId)?.messages || []
-        }),
+        body: JSON.stringify({ messages: finalMessages }),
       });
 
       if (!response.ok) throw new Error("Failed to send message");
@@ -105,7 +110,7 @@ export function useChat() {
 
       // Add empty assistant message
       setChats(prev => prev.map(chat => {
-        if (chat.id === currentChatId) {
+        if (chat.id === targetChatId) {
           return { ...chat, messages: [...chat.messages, assistantMessage] };
         }
         return chat;
@@ -120,7 +125,7 @@ export function useChat() {
         const text = textDecoder.decode(value);
 
         setChats(prev => prev.map(chat => {
-          if (chat.id === currentChatId) {
+          if (chat.id === targetChatId) {
             const newMessages = [...chat.messages];
             const lastMsg = newMessages[newMessages.length - 1];
             if (lastMsg && lastMsg.role === "assistant") {
@@ -139,7 +144,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeChatId]); // Only depends on activeChatId, chats is accessed via ref
 
   return {
     chats,
