@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimized AI Streaming Re-renders
+**Learning:** During AI message streaming, every token update was triggering a full re-render of the Sidebar, ChatInput, and all ChatMessage components because of unstable callback references and lack of component memoization. Memoizing the Sidebar history array with a custom comparison function was particularly effective at isolating it from message stream updates.
+**Action:** Use `useRef` to maintain stable callback references in hooks that manage frequently updating state (like streaming), and implement `React.memo` with custom comparison functions for UI elements that are visually stable but receive frequently updating state arrays.

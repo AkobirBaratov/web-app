@@ -16,7 +16,20 @@ interface SidebarProps {
   onSelectChat: (id: string) => void;
 }
 
-export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: SidebarProps) {
+function areSidebarPropsEqual(prev: SidebarProps, next: SidebarProps) {
+  return (
+    prev.activeChatId === next.activeChatId &&
+    prev.onNewChat === next.onNewChat &&
+    prev.onSelectChat === next.onSelectChat &&
+    prev.history.length === next.history.length &&
+    prev.history.every((chat, i) => {
+      const nextChat = next.history[i];
+      return chat.id === nextChat.id && chat.title === nextChat.title;
+    })
+  );
+}
+
+const SidebarComponent = ({ history, activeChatId, onNewChat, onSelectChat }: SidebarProps) => {
   return (
     <div className="flex h-full w-64 flex-col bg-gray-900 text-white">
       <div className="p-4">
@@ -59,4 +72,8 @@ export function Sidebar({ history, activeChatId, onNewChat, onSelectChat }: Side
       </div>
     </div>
   );
-}
+};
+
+export const Sidebar = React.memo(SidebarComponent, areSidebarPropsEqual);
+
+Sidebar.displayName = "Sidebar";
