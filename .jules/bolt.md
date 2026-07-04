@@ -1,0 +1,3 @@
+## 2025-05-15 - Optimizing AI streaming re-renders
+**Learning:** React 19's performance during high-frequency state updates (like AI streaming) can be significantly improved by stabilizing hook references with `useRef` and using `React.memo` with custom comparators. Even with `useMemo`, some components like Sidebar might still re-render if the derived data creates new object identities unless a deep-comparison memo is used.
+**Action:** Always stabilize event handlers using `useCallback` with empty dependency arrays (tracked via `useRef`) and prioritize custom comparators for `React.memo` when dealing with arrays of objects to ensure maximum bailout.
