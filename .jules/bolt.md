@@ -1,0 +1,3 @@
+## 2026-07-05 - Reduced re-renders during streaming
+**Learning:** Even with React.memo, complex props like the chat history array in the Sidebar or the messages array in ChatWindow will trigger re-renders if the parent component (Home) recreates those arrays on every state update. Deep comparison in React.memo's custom comparator is necessary when parent state updates frequently (like during streaming).
+**Action:** Always use stable function references (useCallback) and memoized derived data (useMemo) in parent components, and consider custom comparators for React.memo when prop references change but content is largely the same.
