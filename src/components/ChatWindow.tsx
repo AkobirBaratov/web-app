@@ -12,7 +12,7 @@ interface ChatWindowProps {
   messages: Message[];
 }
 
-export function ChatWindow({ messages }: ChatWindowProps) {
+export const ChatWindow = React.memo(({ messages }: ChatWindowProps) => {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,11 +30,24 @@ export function ChatWindow({ messages }: ChatWindowProps) {
       ) : (
         <div className="flex flex-col">
           {messages.map((msg, i) => (
-            <ChatMessage key={i} message={msg} />
+            <ChatMessage key={i === messages.length - 1 ? "streaming" : i} message={msg} />
           ))}
           <div ref={bottomRef} className="h-32" />
         </div>
       )}
     </div>
   );
-}
+}, (prev, next) => {
+  if (prev.messages.length !== next.messages.length) return false;
+  for (let i = 0; i < prev.messages.length; i++) {
+    if (prev.messages[i] !== next.messages[i]) {
+      // If only the last message changed, we might still want to re-render it,
+      // but ChatMessage is already memoized.
+      // However, ChatWindow's map will produce new ChatMessage elements.
+      return false;
+    }
+  }
+  return true;
+});
+
+ChatWindow.displayName = "ChatWindow";
