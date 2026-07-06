@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,6 +18,18 @@ export function useChat() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Refs to keep track of state for stable callbacks
+  const chatsRef = useRef<Chat[]>([]);
+  const activeChatIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  useEffect(() => {
+    activeChatIdRef.current = activeChatId;
+  }, [activeChatId]);
+
   // Load chats from localStorage
   useEffect(() => {
     const saved = localStorage.getItem("chat-history");
@@ -34,30 +46,34 @@ export function useChat() {
     }
   }, []);
 
-  // Save chats to localStorage
+  // Save chats to localStorage - gated by isLoading to avoid heavy IO during streaming
   useEffect(() => {
-    if (chats.length > 0) {
+    if (!isLoading && chats.length > 0) {
       localStorage.setItem("chat-history", JSON.stringify(chats));
     }
-  }, [chats]);
+  }, [chats, isLoading]);
 
   const activeChat = chats.find((c) => c.id === activeChatId) || null;
 
-  const createNewChat = () => {
+  const createNewChat = useCallback(() => {
     const newChat: Chat = {
       id: Date.now().toString(),
       title: "New Chat",
       messages: [],
     };
-    setChats([newChat, ...chats]);
+    setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
-  };
+  }, []);
 
-  const sendMessage = async (content: string) => {
+  const handleSetActiveChatId = useCallback((id: string | null) => {
+    setActiveChatId(id);
+  }, []);
+
+  const sendMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
 
-    let currentChatId = activeChatId;
-    let currentChats = [...chats];
+    let currentChatId = activeChatIdRef.current;
+    let currentChats = [...chatsRef.current];
 
     if (!currentChatId) {
       const newChat: Chat = {
@@ -88,11 +104,12 @@ export function useChat() {
     setIsLoading(true);
 
     try {
+      const messagesForApi = updatedChats.find(c => c.id === currentChatId)?.messages || [];
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: updatedChats.find(c => c.id === currentChatId)?.messages || []
+          messages: messagesForApi
         }),
       });
 
@@ -101,12 +118,10 @@ export function useChat() {
       const reader = response.body?.getReader();
       if (!reader) throw new Error("No reader");
 
-      const assistantMessage: Message = { role: "assistant", content: "" };
-
       // Add empty assistant message
       setChats(prev => prev.map(chat => {
         if (chat.id === currentChatId) {
-          return { ...chat, messages: [...chat.messages, assistantMessage] };
+          return { ...chat, messages: [...chat.messages, { role: "assistant", content: "" }] };
         }
         return chat;
       }));
@@ -122,9 +137,11 @@ export function useChat() {
         setChats(prev => prev.map(chat => {
           if (chat.id === currentChatId) {
             const newMessages = [...chat.messages];
-            const lastMsg = newMessages[newMessages.length - 1];
+            const lastIdx = newMessages.length - 1;
+            const lastMsg = newMessages[lastIdx];
             if (lastMsg && lastMsg.role === "assistant") {
-              newMessages[newMessages.length - 1] = {
+              // Create a new object for the last message to trigger re-render of ChatMessage
+              newMessages[lastIdx] = {
                 ...lastMsg,
                 content: lastMsg.content + text
               };
@@ -139,7 +156,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   return {
     chats,
@@ -148,6 +165,6 @@ export function useChat() {
     isLoading,
     createNewChat,
     sendMessage,
-    setActiveChatId,
+    setActiveChatId: handleSetActiveChatId,
   };
 }

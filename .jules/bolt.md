@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimized Streaming Re-renders
+**Learning:** In a streaming AI chat interface, every token update can trigger a full application re-render if state is managed globally and passed down as unstable references. Using `useRef` to mirror state within a hook allows `useCallback` handlers to have empty dependency arrays, ensuring they never change. Combining this with `React.memo` and custom comparators for list items (like `ChatMessage`) ensures only the actively streaming message re-renders, while the rest of the UI remains stable.
+**Action:** Always stabilize hook callbacks with `useRef` and apply `React.memo` with deep-equality checks for complex props in streaming-heavy components.
