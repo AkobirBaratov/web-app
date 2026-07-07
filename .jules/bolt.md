@@ -1,0 +1,3 @@
+## 2025-05-15 - Optimizing AI Chat Streaming Performance
+**Learning:** In a streaming AI application, a single piece of rapidly changing state (the message stream) can cause the entire UI tree to re-render dozens of times per second if not properly isolated. Combining `React.memo` with stable prop references (via `useCallback` and `useMemo`) and custom equality comparators is essential to keep the UI responsive. Gating synchronous IO like `localStorage.setItem` during active streaming also significantly reduces main-thread jank.
+**Action:** Always use stable references for event handlers passed to memoized components. Implement custom comparators for sidebars or lists that should ignore high-frequency content updates in sibling components.
